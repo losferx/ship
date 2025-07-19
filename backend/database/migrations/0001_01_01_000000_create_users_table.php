@@ -18,6 +18,9 @@ return new class extends Migration
             $table->string('phone')->unique()->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('city')->nullable();
+            $table->string('avatar')->nullable();
+            $table->decimal('balance', 8, 2)->default(0);
             $table->enum('role', ['sender', 'traveler', 'both'])->default('sender');
             $table->enum('documentation_status', ['pending', 'rejected', 'verified'])->nullable();
             $table->string('passport_path')->nullable();
