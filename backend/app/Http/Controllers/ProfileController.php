@@ -2,42 +2,59 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProfileUpdateRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function show(Request $request)
+    /**
+     * Display the user's profile form.
+     */
+    public function edit(Request $request): View
     {
-        return $request->user();
+        return view('profile.edit', [
+            'user' => $request->user(),
+        ]);
     }
 
-    public function update(Request $request)
+    /**
+     * Update the user's profile information.
+     */
+    public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = Auth::user();
+        $request->user()->fill($request->validated());
 
-        $validatedData = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|string|email|max:255|unique:users,email,' . $user->id,
-            'phone' => 'sometimes|string|max:255|unique:users,phone,' . $user->id,
-            'city' => 'sometimes|string|max:255',
-            'photo_path' => 'sometimes|string|max:255', // Assuming photo is handled separately
+        if ($request->user()->isDirty('email')) {
+            $request->user()->email_verified_at = null;
+        }
+
+        $request->user()->save();
+
+        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    /**
+     * Delete the user's account.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('userDeletion', [
+            'password' => ['required', 'current_password'],
         ]);
 
-        $user->update($validatedData);
+        $user = $request->user();
 
-        return response()->json(['message' => 'Profile updated successfully.', 'user' => $user]);
-    }
+        Auth::logout();
 
-    public function financialHistory()
-    {
-        // This will be implemented in a later stage
-        return response()->json(['message' => 'Financial history will be implemented later.']);
-    }
+        $user->delete();
 
-    public function orderHistory()
-    {
-        // This will be implemented in a later stage
-        return response()->json(['message' => 'Order history will be implemented later.']);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return Redirect::to('/');
     }
 }
